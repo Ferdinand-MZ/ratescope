@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import Modal from '../components/Modal';
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -10,6 +11,7 @@ export function AdminUsersPage() {
   const [creating, setCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [success, setSuccess] = useState('');
 
   const loadUsers = useCallback(async () => {
@@ -30,7 +32,7 @@ export function AdminUsersPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (creating) return;
-    setError('');
+    setModalError('');
     setSuccess('');
     setCreating(true);
     try {
@@ -43,7 +45,7 @@ export function AdminUsersPage() {
       setSuccess('Akun pengguna baru berhasil dibuat dan siap digunakan.');
       await loadUsers();
     } catch (err) {
-      setError(err.message);
+      setModalError(err.message);
     } finally {
       setCreating(false);
     }
@@ -109,7 +111,14 @@ export function AdminUsersPage() {
           </p>
         </div>
         <div className="page-header-actions">
-          <button className="btn btn-primary" onClick={() => setModalOpen(true)}>
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              setModalError('');
+              setError('');
+              setModalOpen(true);
+            }}
+          >
             + Tambah Pengguna
           </button>
         </div>
@@ -210,14 +219,13 @@ export function AdminUsersPage() {
         </div>
       </div>
 
-      {modalOpen && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <div className="card-header">
-              <h3 className="card-title">Tambah Pengguna Baru</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setModalOpen(false)}>Tutup</button>
-            </div>
-            <form onSubmit={handleCreate}>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Tambah Pengguna Baru"
+      >
+        {modalError && <div className="alert alert-error">{modalError}</div>}
+        <form onSubmit={handleCreate}>
               <div className="form-group">
                 <label className="form-label">Nama Lengkap</label>
                 <input
@@ -269,9 +277,7 @@ export function AdminUsersPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }
@@ -359,51 +365,54 @@ export function AdminAuditLogPage() {
               </tr>
             </thead>
             <tbody>
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td>{new Date(l.created_at).toLocaleString('id-ID')}</td>
-                  <td>{l.user_email || '-'}</td>
-                  <td><span className="badge badge-navy">{l.aksi}</span></td>
-                  <td>{l.nama_tabel} {l.record_id ? `#${l.record_id}` : ''}</td>
-                  <td>{l.ip_address}</td>
-                  <td className="text-right">
-                    <button className="btn btn-outline btn-sm" onClick={() => setDiffLog(l)}>
-                      Lihat JSONB
-                    </button>
-                  </td>
+              {logs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center">Tidak ada log audit ditemukan.</td>
                 </tr>
-              ))}
+              ) : (
+                logs.map((l) => (
+                  <tr key={l.id}>
+                    <td>{new Date(l.created_at).toLocaleString('id-ID')}</td>
+                    <td>{l.user_email || '-'}</td>
+                    <td><span className="badge badge-navy">{l.aksi}</span></td>
+                    <td>{l.nama_tabel} {l.record_id ? `#${l.record_id}` : ''}</td>
+                    <td>{l.ip_address}</td>
+                    <td className="text-right">
+                      <button className="btn btn-outline btn-sm" onClick={() => setDiffLog(l)}>
+                        Lihat JSONB
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {diffLog && (
-        <div className="modal-backdrop">
-          <div className="modal-card" style={{ maxWidth: 820 }}>
-            <div className="card-header">
-              <h3 className="card-title">
-                Diff Audit #{diffLog.id} ({diffLog.aksi} pada {diffLog.nama_tabel})
-              </h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setDiffLog(null)}>Tutup</button>
+      <Modal
+        isOpen={Boolean(diffLog)}
+        onClose={() => setDiffLog(null)}
+        title={diffLog ? `Diff Audit #${diffLog.id} (${diffLog.aksi} pada ${diffLog.nama_tabel})` : ''}
+        maxWidth={820}
+      >
+        {diffLog && (
+          <div className="diff-grid">
+            <div>
+              <strong>Data Lama (JSONB)</strong>
+              <pre className="json-pre">
+                {diffLog.data_lama_json ? JSON.stringify(diffLog.data_lama_json, null, 2) : 'null'}
+              </pre>
             </div>
-            <div className="diff-grid">
-              <div>
-                <strong>Data Lama (JSONB)</strong>
-                <pre className="json-pre">
-                  {diffLog.data_lama_json ? JSON.stringify(diffLog.data_lama_json, null, 2) : 'null'}
-                </pre>
-              </div>
-              <div>
-                <strong>Data Baru (JSONB)</strong>
-                <pre className="json-pre">
-                  {diffLog.data_baru_json ? JSON.stringify(diffLog.data_baru_json, null, 2) : 'null'}
-                </pre>
-              </div>
+            <div>
+              <strong>Data Baru (JSONB)</strong>
+              <pre className="json-pre">
+                {diffLog.data_baru_json ? JSON.stringify(diffLog.data_baru_json, null, 2) : 'null'}
+              </pre>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

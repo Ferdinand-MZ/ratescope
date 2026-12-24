@@ -21,7 +21,7 @@ export default function LaporanPage() {
         setSimulasis(simRes.data || []);
         if (evList.length > 0) {
           if (user?.id) markUserMilestone(user.id, 'viewedOfficial');
-          apiRequest(`/api/v1/evaluasi/${evList[0].id}`).then((d) => setSelectedEval(d.data));
+          return apiRequest(`/api/v1/evaluasi/${evList[0].id}`).then((d) => setSelectedEval(d.data));
         }
       })
       .catch((err) => setError(err.message))

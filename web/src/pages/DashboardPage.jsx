@@ -261,17 +261,7 @@ export default function DashboardPage() {
 
       {chartItems.length > 0 ? (
         <div className="grid-2">
-          <AssistantTipCard
-        title="Asisten RateScope siap mendampingi"
-        message={
-          topBank
-            ? `Rekomendasi teratas saat ini adalah ${topBank.nama_bank} dengan skor ${topBank.nilai_preferensi_display}. Coba sesuaikan bobot di Simulasi bila kamu punya prioritas setoran atau bunga tertentu.`
-            : 'Lengkapi data bank dan kriteria terlebih dahulu agar kami bisa menyusun peringkat deposito terbaik untukmu.'
-        }
-        size={64}
-      />
-
-      <div className="card stagger-item">
+          <div className="card stagger-item">
             <div className="card-header">
               <h3 className="card-title">Perbandingan Skor Preferensi (Vi)</h3>
               <span className="badge badge-navy">
@@ -281,17 +271,7 @@ export default function DashboardPage() {
             <PreferenceBarChart items={chartItems} />
           </div>
 
-          <AssistantTipCard
-        title="Asisten RateScope siap mendampingi"
-        message={
-          topBank
-            ? `Rekomendasi teratas saat ini adalah ${topBank.nama_bank} dengan skor ${topBank.nilai_preferensi_display}. Coba sesuaikan bobot di Simulasi bila kamu punya prioritas setoran atau bunga tertentu.`
-            : 'Lengkapi data bank dan kriteria terlebih dahulu agar kami bisa menyusun peringkat deposito terbaik untukmu.'
-        }
-        size={64}
-      />
-
-      <div className="card stagger-item">
+          <div className="card stagger-item">
             <div className="card-header">
               <h3 className="card-title">Profil Normalisasi Kriteria (Rij)</h3>
               <span className="badge badge-accent">Skala 0.000 - 1.000</span>

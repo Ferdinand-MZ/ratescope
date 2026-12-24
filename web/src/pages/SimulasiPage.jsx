@@ -113,11 +113,29 @@ export default function SimulasiPage() {
       });
     } else if (type === 'modal') {
       // Si Santai & Aman: fokus setoran ringan + tenor fleksibel
-      kriterias.forEach((k, i) => {
-        if (k.kode_kriteria === 'C2' || i === 1) next[k.id] = '0.5500';
-        else if (i === 0) next[k.id] = '0.2000';
-        else next[k.id] = ((0.25) / Math.max(1, kriterias.length - 2)).toFixed(4);
+      const target =
+        kriterias.find((k) => k.kode_kriteria === 'C2' || k.sifat === 'cost') ||
+        kriterias[Math.min(1, kriterias.length - 1)];
+      const targetBp = kriterias.length === 2 ? 6500 : 5500;
+      const otherCount = kriterias.length - 1;
+      let usedBp = targetBp;
+      kriterias.forEach((k) => {
+        if (k.id === target.id) {
+          next[k.id] = (targetBp / 10000).toFixed(4);
+        } else {
+          const share = Math.max(1, Math.floor((10000 - targetBp) / Math.max(1, otherCount)));
+          next[k.id] = (share / 10000).toFixed(4);
+          usedBp += share;
+        }
       });
+      const diff = 10000 - usedBp;
+      if (diff !== 0) {
+        const adjustCrit = kriterias.find((k) => k.id !== target.id) || target;
+        const curBp = Math.round(parseFloat(next[adjustCrit.id]) * 10000);
+        next[adjustCrit.id] = Math.max(0.0001, (curBp + diff) / 10000).toFixed(4);
+      }
+      setWeights(next);
+      return;
     } else {
       // Keseimbangan Cerdas
       kriterias.forEach((k) => {
@@ -185,9 +203,12 @@ export default function SimulasiPage() {
       );
       return false;
     }
-    if (filterMaksSetoran !== '' && Number(filterMaksSetoran) <= 0) {
-      setError('Batas maksimal setoran harus lebih besar dari Rp 0 Juta.');
-      return false;
+    if (filterMaksSetoran !== '') {
+      const maxSet = Number(filterMaksSetoran);
+      if (!Number.isFinite(maxSet) || maxSet <= 0) {
+        setError('Batas maksimal setoran harus lebih besar dari Rp 0 Juta.');
+        return false;
+      }
     }
     return true;
   };
@@ -371,8 +392,8 @@ export default function SimulasiPage() {
                   </label>
                   <input
                     type="number"
-                    step="0.01"
-                    min="0.01"
+                    step="0.0001"
+                    min="0.0001"
                     max="1"
                     className="form-control tabular-nums"
                     style={{ width: 108 }}
@@ -413,7 +434,7 @@ export default function SimulasiPage() {
               <label className="form-label">Maks. Setoran Minimum (Juta Rp)</label>
               <input
                 type="number"
-                step="0.5"
+                step="any"
                 min="0"
                 className="form-control tabular-nums"
                 placeholder="Kosong = tanpa batas"

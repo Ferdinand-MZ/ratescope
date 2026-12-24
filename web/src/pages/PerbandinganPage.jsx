@@ -76,7 +76,9 @@ export default function PerbandinganPage() {
     }
     if (c3) {
       const ten = getCellVal(alt.id, c3.id);
-      if (ten !== null) setTenorBulan(String(Math.round(ten)));
+      if (ten !== null) {
+        setTenorBulan(String(Math.min(120, Math.max(1, Math.round(ten)))));
+      }
     }
   };
 
@@ -85,11 +87,13 @@ export default function PerbandinganPage() {
     if (calculating) return;
     setError('');
 
-    const numPokok = Number(pokok);
-    const numRate = Number(sukuBunga);
+    const trimmedPokok = String(pokok).trim();
+    const trimmedRate = String(sukuBunga).trim();
+    const numPokok = Number(trimmedPokok);
+    const numRate = Number(trimmedRate);
     const numTenor = Number(tenorBulan);
 
-    if (!Number.isFinite(numPokok) || numPokok <= 0) {
+    if (!trimmedPokok || !Number.isFinite(numPokok) || numPokok <= 0) {
       setError('Masukkan nominal pokok penempatan lebih besar dari Rp 0.');
       return;
     }
@@ -97,7 +101,7 @@ export default function PerbandinganPage() {
       setError('Nominal pokok terlalu besar (maksimal Rp 1.000 triliun) agar perhitungan tetap rapi.');
       return;
     }
-    if (!Number.isFinite(numRate) || numRate < 0 || numRate > 100) {
+    if (!trimmedRate || !Number.isFinite(numRate) || numRate < 0 || numRate > 100) {
       setError('Suku bunga tahunan harus berada antara 0% hingga 100% p.a.');
       return;
     }
@@ -111,8 +115,8 @@ export default function PerbandinganPage() {
       const res = await apiRequest('/api/v1/kalkulator/bunga', {
         method: 'POST',
         body: JSON.stringify({
-          pokok: String(pokok),
-          suku_bunga: String(sukuBunga),
+          pokok: trimmedPokok,
+          suku_bunga: trimmedRate,
           tenor_bulan: numTenor,
         }),
       });
@@ -242,12 +246,17 @@ export default function PerbandinganPage() {
                 type="number"
                 min="1"
                 max="1000000000000000"
-                step="100000"
+                step="any"
                 className="form-control tabular-nums"
                 value={pokok}
                 onChange={(e) => setPokok(e.target.value)}
                 required
               />
+              {pokok !== '' && Number.isFinite(Number(pokok)) && Number(pokok) > 0 && (
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }} className="tabular-nums">
+                  {formatIDR(Number(pokok))}
+                </div>
+              )}
             </div>
             <div className="form-group">
               <label className="form-label">Suku Bunga (% p.a.)</label>
@@ -255,7 +264,7 @@ export default function PerbandinganPage() {
                 type="number"
                 min="0"
                 max="100"
-                step="0.01"
+                step="any"
                 className="form-control tabular-nums"
                 value={sukuBunga}
                 onChange={(e) => setSukuBunga(e.target.value)}

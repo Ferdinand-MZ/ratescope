@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiRequest } from '../services/api';
+import Modal from '../components/Modal';
 
 const EMPTY_FORM = {
   kode_alternatif: '',
@@ -18,6 +19,7 @@ export default function AlternatifPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [success, setSuccess] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -48,6 +50,7 @@ export default function AlternatifPage() {
     setForm(EMPTY_FORM);
     setModalOpen(true);
     setError('');
+    setModalError('');
     setSuccess('');
   };
 
@@ -64,13 +67,14 @@ export default function AlternatifPage() {
     });
     setModalOpen(true);
     setError('');
+    setModalError('');
     setSuccess('');
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     if (saving) return;
-    setError('');
+    setModalError('');
     setSaving(true);
     try {
       if (editingId) {
@@ -89,7 +93,7 @@ export default function AlternatifPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -210,18 +214,13 @@ export default function AlternatifPage() {
         </div>
       </div>
 
-      {modalOpen && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <div className="card-header">
-              <h3 className="card-title">
-                {editingId ? 'Ubah Alternatif Bank' : 'Tambah Alternatif Bank'}
-              </h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setModalOpen(false)}>
-                Tutup
-              </button>
-            </div>
-            <form onSubmit={handleSave}>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? 'Ubah Alternatif Bank' : 'Tambah Alternatif Bank'}
+      >
+        {modalError && <div className="alert alert-error">{modalError}</div>}
+        <form onSubmit={handleSave}>
               <div className="form-grid">
                 <div className="form-group">
                   <label className="form-label">Kode Alternatif</label>
@@ -299,9 +298,7 @@ export default function AlternatifPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

@@ -1019,7 +1019,8 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  z-index: 50;
+  overflow-y: auto;
+  z-index: 100;
 }
 
 .modal-card {
@@ -1030,9 +1031,24 @@ tbody tr:hover {
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
+  margin: auto;
   padding: 26px;
   box-shadow: var(--shadow-modal);
   animation: fadeUpIn 0.25s var(--ease-out) both;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modal-title {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
 }
 
 /* Auth Page */
@@ -1108,8 +1124,12 @@ tbody tr:hover {
 
 .diff-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.diff-grid > div {
+  min-width: 0;
 }
 
 .json-pre {
@@ -1331,7 +1351,7 @@ tbody tr:hover {
 /* Responsive (360px - 1920px+) */
 @media (max-width: 1023px) {
   .podium-grid, .grid-2, .diff-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     z-index: 40;
@@ -1364,6 +1384,16 @@ tbody tr:hover {
   }
   .card {
     padding: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal-card {
+    padding: 18px;
+    max-height: 92vh;
   }
 }
 

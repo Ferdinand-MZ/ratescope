@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiRequest } from '../services/api';
+import Modal from '../components/Modal';
 
 const EMPTY_FORM = {
   kode_kriteria: '',
@@ -19,6 +20,7 @@ export default function KriteriaPage() {
   const [saving, setSaving] = useState(false);
   const [savingWeights, setSavingWeights] = useState(false);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [success, setSuccess] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -51,8 +53,12 @@ export default function KriteriaPage() {
     const val = parseFloat(batchWeights[k.id] ?? k.bobot);
     return acc + (Number.isFinite(val) ? Math.round(val * 10000) : 0);
   }, 0);
+  const hasInvalidWeight = activeItems.some((k) => {
+    const val = parseFloat(batchWeights[k.id] ?? k.bobot);
+    return !Number.isFinite(val) || val <= 0 || val > 1;
+  });
   const totalWeightStr = (totalBasisPoints / 10000).toFixed(4);
-  const isWeightExact = totalBasisPoints === 10000;
+  const isWeightExact = totalBasisPoints === 10000 && !hasInvalidWeight;
   const meterColor = isWeightExact
     ? 'var(--green)'
     : totalBasisPoints > 10000
@@ -85,6 +91,9 @@ export default function KriteriaPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm({ ...EMPTY_FORM, urutan: items.length + 1 });
+    setModalError('');
+    setError('');
+    setSuccess('');
     setModalOpen(true);
   };
 
@@ -100,13 +109,16 @@ export default function KriteriaPage() {
       urutan: k.urutan,
       is_active: k.is_active,
     });
+    setModalError('');
+    setError('');
+    setSuccess('');
     setModalOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     if (saving) return;
-    setError('');
+    setModalError('');
     setSuccess('');
     setSaving(true);
     try {
@@ -127,7 +139,7 @@ export default function KriteriaPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -223,6 +235,8 @@ export default function KriteriaPage() {
             <tbody>
               {loading ? (
                 <tr><td colSpan={8} className="text-center">Memuat kriteria...</td></tr>
+              ) : items.length === 0 ? (
+                <tr><td colSpan={8} className="text-center">Tidak ada kriteria ditemukan.</td></tr>
               ) : (
                 items.map((k) => (
                   <tr key={k.id}>
@@ -239,7 +253,7 @@ export default function KriteriaPage() {
                       {k.is_active ? (
                         <input
                           type="number"
-                          step="0.01"
+                          step="0.0001"
                           min="0.0001"
                           max="1"
                           className="form-control tabular-nums"
@@ -275,14 +289,13 @@ export default function KriteriaPage() {
         </div>
       </div>
 
-      {modalOpen && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <div className="card-header">
-              <h3 className="card-title">{editingId ? 'Ubah Kriteria' : 'Tambah Kriteria'}</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => setModalOpen(false)}>Tutup</button>
-            </div>
-            <form onSubmit={handleSave}>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? 'Ubah Kriteria' : 'Tambah Kriteria'}
+      >
+        {modalError && <div className="alert alert-error">{modalError}</div>}
+        <form onSubmit={handleSave}>
               <div className="form-grid">
                 <div className="form-group">
                   <label className="form-label">Kode Kriteria</label>
@@ -374,9 +387,7 @@ export default function KriteriaPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }
