@@ -114,6 +114,7 @@ export default function AuthPage() {
                   onChange={(e) => setNamaLengkap(e.target.value)}
                   required
                   minLength={3}
+                  maxLength={150}
                   placeholder="Nama lengkap investor"
                 />
               </div>
@@ -127,6 +128,7 @@ export default function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                maxLength={255}
                 placeholder="nama@domain.id"
               />
             </div>
@@ -140,6 +142,7 @@ export default function AuthPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={8}
+                maxLength={128}
                 placeholder="Minimal 8 karakter"
               />
             </div>

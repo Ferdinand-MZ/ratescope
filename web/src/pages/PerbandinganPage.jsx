@@ -72,12 +72,14 @@ export default function PerbandinganPage() {
     const c3 = krits.find((k) => k.kode_kriteria === 'C3');
     if (c1) {
       const rate = getCellVal(alt.id, c1.id);
-      if (rate !== null) setSukuBunga(String(rate));
+      if (rate !== null) {
+        setSukuBunga(String(Math.min(25, Math.max(0.01, rate))));
+      }
     }
     if (c3) {
       const ten = getCellVal(alt.id, c3.id);
       if (ten !== null) {
-        setTenorBulan(String(Math.min(120, Math.max(1, Math.round(ten)))));
+        setTenorBulan(String(Math.min(60, Math.max(1, Math.round(ten)))));
       }
     }
   };
@@ -93,20 +95,20 @@ export default function PerbandinganPage() {
     const numRate = Number(trimmedRate);
     const numTenor = Number(tenorBulan);
 
-    if (!trimmedPokok || !Number.isFinite(numPokok) || numPokok <= 0) {
-      setError('Masukkan nominal pokok penempatan lebih besar dari Rp 0.');
+    if (!trimmedPokok || !Number.isFinite(numPokok) || numPokok < 100_000) {
+      setError('Nominal pokok penempatan minimal Rp 100.000.');
       return;
     }
-    if (numPokok > 1_000_000_000_000_000) {
-      setError('Nominal pokok terlalu besar (maksimal Rp 1.000 triliun) agar perhitungan tetap rapi.');
+    if (numPokok > 1_000_000_000_000) {
+      setError('Nominal pokok penempatan maksimal Rp 1 triliun.');
       return;
     }
-    if (!trimmedRate || !Number.isFinite(numRate) || numRate < 0 || numRate > 100) {
-      setError('Suku bunga tahunan harus berada antara 0% hingga 100% p.a.');
+    if (!trimmedRate || !Number.isFinite(numRate) || numRate < 0.01 || numRate > 25) {
+      setError('Suku bunga deposito harus berada antara 0,01% hingga 25% p.a.');
       return;
     }
-    if (!Number.isInteger(numTenor) || numTenor <= 0 || numTenor > 120) {
-      setError('Tenor deposito harus berupa bilangan bulat antara 1 hingga 120 bulan.');
+    if (!Number.isInteger(numTenor) || numTenor <= 0 || numTenor > 60) {
+      setError('Tenor deposito harus berupa bilangan bulat antara 1 hingga 60 bulan.');
       return;
     }
 
@@ -244,8 +246,8 @@ export default function PerbandinganPage() {
               <label className="form-label">Nominal Pokok Penempatan (Rp)</label>
               <input
                 type="number"
-                min="1"
-                max="1000000000000000"
+                min="100000"
+                max="1000000000000"
                 step="any"
                 className="form-control tabular-nums"
                 value={pokok}
@@ -254,7 +256,7 @@ export default function PerbandinganPage() {
               />
               {pokok !== '' && Number.isFinite(Number(pokok)) && Number(pokok) > 0 && (
                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }} className="tabular-nums">
-                  {formatIDR(Number(pokok))}
+                  {formatIDR(Number(pokok))} (Min. Rp 100 ribu – Maks. Rp 1 triliun)
                 </div>
               )}
             </div>
@@ -262,8 +264,8 @@ export default function PerbandinganPage() {
               <label className="form-label">Suku Bunga (% p.a.)</label>
               <input
                 type="number"
-                min="0"
-                max="100"
+                min="0.01"
+                max="25"
                 step="any"
                 className="form-control tabular-nums"
                 value={sukuBunga}
@@ -276,7 +278,7 @@ export default function PerbandinganPage() {
               <input
                 type="number"
                 min="1"
-                max="120"
+                max="60"
                 className="form-control tabular-nums"
                 value={tenorBulan}
                 onChange={(e) => setTenorBulan(e.target.value)}

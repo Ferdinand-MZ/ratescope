@@ -233,6 +233,8 @@ export function AdminUsersPage() {
                   value={form.nama_lengkap}
                   onChange={(e) => setForm({ ...form, nama_lengkap: e.target.value })}
                   required
+                  minLength={3}
+                  maxLength={150}
                 />
               </div>
               <div className="form-group">
@@ -243,6 +245,7 @@ export function AdminUsersPage() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   required
+                  maxLength={255}
                 />
               </div>
               <div className="form-grid">
@@ -251,10 +254,12 @@ export function AdminUsersPage() {
                   <input
                     type="password"
                     minLength={8}
+                    maxLength={128}
                     className="form-control"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     required
+                    placeholder="Min. 8 karakter (huruf & angka)"
                   />
                 </div>
                 <div className="form-group">

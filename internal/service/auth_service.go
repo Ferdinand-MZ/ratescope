@@ -160,6 +160,9 @@ func ValidatePasswordStrength(password string) error {
 	if len(password) < 8 {
 		return errors.New("kata sandi baru minimal 8 karakter")
 	}
+	if len(password) > 128 {
+		return errors.New("kata sandi maksimal 128 karakter")
+	}
 	var hasLetter, hasDigit bool
 	for _, r := range password {
 		if unicode.IsLetter(r) {
@@ -177,6 +180,9 @@ func ValidatePasswordStrength(password string) error {
 func HashPassword(password string) (string, error) {
 	if len(password) < 8 {
 		return "", errors.New("kata sandi minimal 8 karakter")
+	}
+	if len(password) > 128 {
+		return "", errors.New("kata sandi maksimal 128 karakter")
 	}
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {

@@ -142,6 +142,7 @@ export default function AlternatifPage() {
             type="text"
             className="form-control"
             placeholder="Cari kode, nama bank, atau produk..."
+            maxLength={100}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -227,8 +228,12 @@ export default function AlternatifPage() {
                   <input
                     className="form-control"
                     value={form.kode_alternatif}
-                    onChange={(e) => setForm({ ...form, kode_alternatif: e.target.value })}
+                    onChange={(e) => setForm({ ...form, kode_alternatif: e.target.value.toUpperCase() })}
                     required
+                    minLength={2}
+                    maxLength={20}
+                    pattern="[A-Za-z0-9_-]{2,20}"
+                    title="2–20 karakter (huruf, angka, '-' atau '_')"
                     placeholder="Contoh: A4"
                   />
                 </div>
@@ -252,6 +257,8 @@ export default function AlternatifPage() {
                   value={form.nama_bank}
                   onChange={(e) => setForm({ ...form, nama_bank: e.target.value })}
                   required
+                  minLength={3}
+                  maxLength={150}
                 />
               </div>
               <div className="form-group">
@@ -261,6 +268,8 @@ export default function AlternatifPage() {
                   value={form.nama_produk}
                   onChange={(e) => setForm({ ...form, nama_produk: e.target.value })}
                   required
+                  minLength={3}
+                  maxLength={150}
                 />
               </div>
               <div className="form-group">
@@ -269,6 +278,7 @@ export default function AlternatifPage() {
                   className="form-control"
                   value={form.keterangan}
                   onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
+                  maxLength={500}
                 />
               </div>
               <div style={{ display: 'flex', gap: 20, marginBottom: 16 }}>

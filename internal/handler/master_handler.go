@@ -2,8 +2,10 @@ package handler
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,6 +15,8 @@ import (
 	"spk-deposito/internal/repository"
 	"spk-deposito/internal/service"
 )
+
+var kodePattern = regexp.MustCompile(`^[A-Z0-9_-]{2,20}$`)
 
 type MasterHandler struct {
 	pool       *pgxpool.Pool
@@ -69,8 +73,18 @@ func validateAlternatifReq(req *alternatifRequest) string {
 	req.NamaBank = strings.TrimSpace(req.NamaBank)
 	req.NamaProduk = strings.TrimSpace(req.NamaProduk)
 	req.KategoriBank = strings.ToLower(strings.TrimSpace(req.KategoriBank))
-	if req.KodeAlternatif == "" || req.NamaBank == "" || req.NamaProduk == "" {
-		return "kode alternatif, nama bank, dan nama produk wajib diisi"
+	req.Keterangan = strings.TrimSpace(req.Keterangan)
+	if !kodePattern.MatchString(req.KodeAlternatif) {
+		return "kode alternatif harus 2–20 karakter (huruf, angka, '-' atau '_')"
+	}
+	if n := utf8.RuneCountInString(req.NamaBank); n < 3 || n > 150 {
+		return "nama bank harus 3–150 karakter"
+	}
+	if n := utf8.RuneCountInString(req.NamaProduk); n < 3 || n > 150 {
+		return "nama produk harus 3–150 karakter"
+	}
+	if utf8.RuneCountInString(req.Keterangan) > 500 {
+		return "keterangan maksimal 500 karakter"
 	}
 	switch req.KategoriBank {
 	case "konvensional", "syariah", "digital":
@@ -221,14 +235,27 @@ func validateKriteriaReq(req *kriteriaRequest) string {
 	req.NamaKriteria = strings.TrimSpace(req.NamaKriteria)
 	req.Sifat = strings.ToLower(strings.TrimSpace(req.Sifat))
 	req.Satuan = strings.TrimSpace(req.Satuan)
-	if req.KodeKriteria == "" || req.NamaKriteria == "" || req.Satuan == "" {
-		return "kode kriteria, nama kriteria, dan satuan wajib diisi"
+	req.Deskripsi = strings.TrimSpace(req.Deskripsi)
+	if !kodePattern.MatchString(req.KodeKriteria) {
+		return "kode kriteria harus 2–20 karakter (huruf, angka, '-' atau '_')"
+	}
+	if n := utf8.RuneCountInString(req.NamaKriteria); n < 3 || n > 150 {
+		return "nama kriteria harus 3–150 karakter"
+	}
+	if n := utf8.RuneCountInString(req.Satuan); n < 1 || n > 50 {
+		return "satuan kriteria harus 1–50 karakter"
+	}
+	if utf8.RuneCountInString(req.Deskripsi) > 500 {
+		return "deskripsi kriteria maksimal 500 karakter"
+	}
+	if req.Urutan < 1 || req.Urutan > 100 {
+		return "urutan kriteria harus antara 1 hingga 100"
 	}
 	if req.Sifat != "benefit" && req.Sifat != "cost" {
 		return "sifat kriteria harus benefit atau cost"
 	}
-	if req.Bobot.LessThanOrEqual(decimal.Zero) || req.Bobot.GreaterThan(decimal.NewFromInt(1)) {
-		return "bobot kriteria harus > 0 dan <= 1"
+	if req.Bobot.LessThan(decimal.NewFromFloat(0.0001)) || req.Bobot.GreaterThan(decimal.NewFromInt(1)) {
+		return "bobot kriteria harus antara 0.0001 hingga 1.0000"
 	}
 	return ""
 }
@@ -492,29 +519,78 @@ func (h *MasterHandler) UpsertMatriks(w http.ResponseWriter, r *http.Request) {
 		kritMap[k.ID] = k
 	}
 
+	minDate := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	maxDate := time.Now().AddDate(1, 0, 0)
+
 	entries := make([]model.NilaiAlternatif, 0, len(req.Entries))
 	for _, e := range req.Entries {
+		if e.AlternatifID <= 0 || e.KriteriaID <= 0 {
+			writeError(w, http.StatusBadRequest, "identitas alternatif dan kriteria tidak valid")
+			return
+		}
+		k, ok := kritMap[e.KriteriaID]
+		if !ok {
+			writeError(w, http.StatusBadRequest, "kriteria pada matriks tidak ditemukan atau tidak aktif")
+			return
+		}
 		if e.Nilai.IsNegative() {
 			writeError(w, http.StatusBadRequest, "nilai matriks tidak boleh negatif")
 			return
 		}
-		if k, ok := kritMap[e.KriteriaID]; ok && k.Sifat == "cost" && e.Nilai.LessThanOrEqual(decimal.Zero) {
-			writeError(w, http.StatusBadRequest, "nilai kriteria cost ("+k.KodeKriteria+") harus lebih besar dari 0")
+		if k.Sifat == "cost" && e.Nilai.LessThan(decimal.NewFromFloat(0.0001)) {
+			writeError(w, http.StatusBadRequest, "nilai kriteria cost ("+k.KodeKriteria+") minimal 0.0001")
 			return
 		}
-		tgl := time.Now()
-		if strings.TrimSpace(e.TanggalBerlaku) != "" {
-			parsed, err := time.Parse("2006-01-02", strings.TrimSpace(e.TanggalBerlaku))
-			if err == nil {
-				tgl = parsed
+
+		satuanLower := strings.ToLower(k.Satuan)
+		switch {
+		case strings.Contains(satuanLower, "%"):
+			if e.Nilai.LessThan(decimal.NewFromFloat(0.01)) || e.Nilai.GreaterThan(decimal.NewFromInt(25)) {
+				writeError(w, http.StatusBadRequest, "nilai "+k.KodeKriteria+" ("+k.NamaKriteria+") harus antara 0.01 hingga 25 "+k.Satuan)
+				return
 			}
+		case strings.Contains(satuanLower, "bulan"):
+			if e.Nilai.LessThan(decimal.NewFromInt(1)) || e.Nilai.GreaterThan(decimal.NewFromInt(60)) {
+				writeError(w, http.StatusBadRequest, "nilai "+k.KodeKriteria+" ("+k.NamaKriteria+") harus antara 1 hingga 60 "+k.Satuan)
+				return
+			}
+		case strings.Contains(satuanLower, "juta"):
+			if e.Nilai.LessThan(decimal.NewFromFloat(0.1)) || e.Nilai.GreaterThan(decimal.NewFromInt(100_000)) {
+				writeError(w, http.StatusBadRequest, "nilai "+k.KodeKriteria+" ("+k.NamaKriteria+") harus antara 0.1 hingga 100000 "+k.Satuan)
+				return
+			}
+		default:
+			if e.Nilai.GreaterThan(decimal.NewFromInt(1_000_000)) {
+				writeError(w, http.StatusBadRequest, "nilai "+k.KodeKriteria+" maksimal 1000000")
+				return
+			}
+		}
+
+		sumber := strings.TrimSpace(e.SumberData)
+		if n := utf8.RuneCountInString(sumber); n < 3 || n > 255 {
+			writeError(w, http.StatusBadRequest, "sumber data wajib diisi (3–255 karakter)")
+			return
+		}
+
+		tgl := time.Now()
+		if rawTgl := strings.TrimSpace(e.TanggalBerlaku); rawTgl != "" {
+			parsed, err := time.Parse("2006-01-02", rawTgl)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, "format tanggal berlaku harus YYYY-MM-DD")
+				return
+			}
+			if parsed.Before(minDate) || parsed.After(maxDate) {
+				writeError(w, http.StatusBadRequest, "tanggal berlaku harus berada antara tahun 2000 hingga 1 tahun ke depan")
+				return
+			}
+			tgl = parsed
 		}
 		uid := sess.UserID
 		entries = append(entries, model.NilaiAlternatif{
 			AlternatifID:   e.AlternatifID,
 			KriteriaID:     e.KriteriaID,
 			Nilai:          e.Nilai.Round(4),
-			SumberData:     strings.TrimSpace(e.SumberData),
+			SumberData:     sumber,
 			TanggalBerlaku: tgl,
 			UpdatedBy:      &uid,
 		})

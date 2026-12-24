@@ -401,6 +401,8 @@ export default function SawCalculationPage() {
                     value={judul}
                     onChange={(e) => setJudul(e.target.value)}
                     required
+                    minLength={5}
+                    maxLength={200}
                   />
                 </div>
                 <div className="form-group">
@@ -410,6 +412,8 @@ export default function SawCalculationPage() {
                     value={periode}
                     onChange={(e) => setPeriode(e.target.value)}
                     required
+                    minLength={3}
+                    maxLength={100}
                   />
                 </div>
               </div>
@@ -419,6 +423,7 @@ export default function SawCalculationPage() {
                   className="form-control"
                   value={catatan}
                   onChange={(e) => setCatatan(e.target.value)}
+                  maxLength={1000}
                   placeholder="Catatan metodologi atau kondisi pasar suku bunga"
                 />
               </div>

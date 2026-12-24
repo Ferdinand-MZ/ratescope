@@ -3,12 +3,30 @@ import { apiRequest } from '../services/api';
 import { EmptyState } from '../components/GamificationWidgets';
 import { useAuth } from '../context/AuthContext';
 
+function getCriterionBounds(k) {
+  const unit = String(k?.satuan || '').toLowerCase();
+  if (unit.includes('%')) return { min: '0.01', max: '25', step: '0.01', hint: '0.01–25' };
+  if (unit.includes('bulan')) return { min: '1', max: '60', step: '1', hint: '1–60' };
+  if (unit.includes('juta')) return { min: '0.1', max: '100000', step: '0.01', hint: '0.1–100000' };
+  return {
+    min: k?.sifat === 'cost' ? '0.0001' : '0',
+    max: '1000000',
+    step: '0.0001',
+    hint: k?.sifat === 'cost' ? '0.0001–1000000' : '0–1000000',
+  };
+}
+
 export default function MatriksPage() {
   const { navigate } = useAuth();
   const [matrixData, setMatrixData] = useState(null);
   const [cells, setCells] = useState({});
   const [sumber, setSumber] = useState('Data Referensi Resmi Bank');
   const [tanggal, setTanggal] = useState(() => new Date().toISOString().slice(0, 10));
+  const maxDateStr = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toISOString().slice(0, 10);
+  })();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -128,6 +146,9 @@ export default function MatriksPage() {
                 className="form-control"
                 value={sumber}
                 onChange={(e) => setSumber(e.target.value)}
+                required
+                minLength={3}
+                maxLength={255}
               />
             </div>
             <div className="form-group">
@@ -137,6 +158,9 @@ export default function MatriksPage() {
                 className="form-control"
                 value={tanggal}
                 onChange={(e) => setTanggal(e.target.value)}
+                required
+                min="2000-01-01"
+                max={maxDateStr}
               />
             </div>
           </div>
@@ -146,14 +170,17 @@ export default function MatriksPage() {
               <thead>
                 <tr>
                   <th>Alternatif Bank</th>
-                  {krits.map((k) => (
-                    <th key={k.id}>
-                      {k.kode_kriteria}: {k.nama_kriteria}
-                      <div style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>
-                        {k.sifat.toUpperCase()} ({k.satuan}) | W: {Number(k.bobot).toFixed(4)}
-                      </div>
-                    </th>
-                  ))}
+                  {krits.map((k) => {
+                    const b = getCriterionBounds(k);
+                    return (
+                      <th key={k.id}>
+                        {k.kode_kriteria}: {k.nama_kriteria}
+                        <div style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>
+                          {k.sifat.toUpperCase()} ({k.satuan}) | W: {Number(k.bobot).toFixed(4)} | Batas: {b.hint}
+                        </div>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -165,12 +192,14 @@ export default function MatriksPage() {
                     </td>
                     {krits.map((k) => {
                       const key = `${a.id}_${k.id}`;
+                      const b = getCriterionBounds(k);
                       return (
                         <td key={k.id} style={{ minWidth: 140 }}>
                           <input
                             type="number"
-                            step="0.0001"
-                            min={k.sifat === 'cost' ? '0.0001' : '0'}
+                            step={b.step}
+                            min={b.min}
+                            max={b.max}
                             className="form-control tabular-nums"
                             value={cells[key] ?? ''}
                             onChange={(e) => setCells({ ...cells, [key]: e.target.value })}

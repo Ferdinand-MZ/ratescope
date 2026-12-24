@@ -316,18 +316,21 @@ func (e *SawEngine) Compute(
 // CalculateInterest computes gross interest, 20% final income tax (if principal > Rp 7.500.000),
 // net interest, and final payout using fixed-precision decimal arithmetic.
 func CalculateInterest(req model.InterestEstimationRequest) (*model.InterestEstimationResult, error) {
-	if req.Pokok.LessThanOrEqual(decimal.Zero) {
-		return nil, errors.New("nominal pokok penempatan harus lebih besar dari Rp 0")
+	minPokok := decimal.NewFromInt(100_000)           // Rp 100.000
+	maxPokok := decimal.NewFromInt(1_000_000_000_000) // Rp 1 triliun
+	if req.Pokok.LessThan(minPokok) {
+		return nil, errors.New("nominal pokok penempatan minimal Rp 100.000")
 	}
-	maxPokok := decimal.NewFromInt(1_000_000_000_000_000) // Rp 1.000 triliun
 	if req.Pokok.GreaterThan(maxPokok) {
-		return nil, errors.New("nominal pokok terlalu besar (maksimal Rp 1.000 triliun)")
+		return nil, errors.New("nominal pokok penempatan maksimal Rp 1 triliun")
 	}
-	if req.SukuBunga.IsNegative() || req.SukuBunga.GreaterThan(decimal.NewFromInt(100)) {
-		return nil, errors.New("suku bunga harus antara 0% hingga 100% p.a.")
+	minRate := decimal.NewFromFloat(0.01)
+	maxRate := decimal.NewFromInt(25)
+	if req.SukuBunga.LessThan(minRate) || req.SukuBunga.GreaterThan(maxRate) {
+		return nil, errors.New("suku bunga deposito harus antara 0,01% hingga 25% p.a.")
 	}
-	if req.TenorBulan <= 0 || req.TenorBulan > 120 {
-		return nil, errors.New("tenor harus antara 1 hingga 120 bulan")
+	if req.TenorBulan <= 0 || req.TenorBulan > 60 {
+		return nil, errors.New("tenor deposito harus antara 1 hingga 60 bulan")
 	}
 
 	hundred := decimal.NewFromInt(100)

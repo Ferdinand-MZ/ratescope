@@ -269,19 +269,40 @@ func TestRoundHalfUp3AndInterestCalculator(t *testing.T) {
 		t.Fatalf("unexpected taxed interest calculation: %+v", est2)
 	}
 
-	// Extreme principal & invalid interest bounds should fail cleanly
+	// Realistic principal, rate, and tenor bounds should fail cleanly
 	if _, err := CalculateInterest(model.InterestEstimationRequest{
-		Pokok:      decimal.RequireFromString("1000000000000001"),
+		Pokok:      decimal.NewFromInt(99000),
 		SukuBunga:  decimal.RequireFromString("5.00"),
 		TenorBulan: 12,
 	}); err == nil {
-		t.Fatal("expected error for extreme principal > 1000 triliun")
+		t.Fatal("expected error for principal < Rp 100.000")
+	}
+	if _, err := CalculateInterest(model.InterestEstimationRequest{
+		Pokok:      decimal.RequireFromString("1000000000001"),
+		SukuBunga:  decimal.RequireFromString("5.00"),
+		TenorBulan: 12,
+	}); err == nil {
+		t.Fatal("expected error for principal > 1 triliun")
 	}
 	if _, err := CalculateInterest(model.InterestEstimationRequest{
 		Pokok:      decimal.NewFromInt(10000000),
-		SukuBunga:  decimal.RequireFromString("105"),
+		SukuBunga:  decimal.RequireFromString("0"),
 		TenorBulan: 12,
 	}); err == nil {
-		t.Fatal("expected error for unrealistic interest > 100%")
+		t.Fatal("expected error for interest < 0.01%")
+	}
+	if _, err := CalculateInterest(model.InterestEstimationRequest{
+		Pokok:      decimal.NewFromInt(10000000),
+		SukuBunga:  decimal.RequireFromString("25.5"),
+		TenorBulan: 12,
+	}); err == nil {
+		t.Fatal("expected error for unrealistic interest > 25%")
+	}
+	if _, err := CalculateInterest(model.InterestEstimationRequest{
+		Pokok:      decimal.NewFromInt(10000000),
+		SukuBunga:  decimal.RequireFromString("5.00"),
+		TenorBulan: 61,
+	}); err == nil {
+		t.Fatal("expected error for tenor > 60 bulan")
 	}
 }

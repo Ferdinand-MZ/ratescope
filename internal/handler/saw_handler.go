@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -105,8 +106,17 @@ func (h *SAWHandler) PublishSAW(w http.ResponseWriter, r *http.Request) {
 	}
 	req.JudulEvaluasi = strings.TrimSpace(req.JudulEvaluasi)
 	req.PeriodeEvaluasi = strings.TrimSpace(req.PeriodeEvaluasi)
-	if req.JudulEvaluasi == "" || req.PeriodeEvaluasi == "" {
-		writeError(w, http.StatusBadRequest, "judul evaluasi dan periode evaluasi wajib diisi")
+	req.Catatan = strings.TrimSpace(req.Catatan)
+	if n := utf8.RuneCountInString(req.JudulEvaluasi); n < 5 || n > 200 {
+		writeError(w, http.StatusBadRequest, "judul evaluasi harus 5–200 karakter")
+		return
+	}
+	if n := utf8.RuneCountInString(req.PeriodeEvaluasi); n < 3 || n > 100 {
+		writeError(w, http.StatusBadRequest, "periode evaluasi harus 3–100 karakter")
+		return
+	}
+	if utf8.RuneCountInString(req.Catatan) > 1000 {
+		writeError(w, http.StatusBadRequest, "catatan evaluasi maksimal 1000 karakter")
 		return
 	}
 
@@ -226,7 +236,14 @@ type simulasiRequest struct {
 }
 
 func (h *SAWHandler) runSimulationComputation(r *http.Request, req simulasiRequest) (*model.SAWComputationResult, []model.SimulasiInvestorBobot, error) {
-	alts, err := h.alternatif.List(r.Context(), "", strings.ToLower(strings.TrimSpace(req.FilterKategoriBank)), true)
+	kategoriFilter := strings.ToLower(strings.TrimSpace(req.FilterKategoriBank))
+	switch kategoriFilter {
+	case "", "konvensional", "syariah", "digital":
+	default:
+		return nil, nil, errors.New("filter kategori bank harus kosong, konvensional, syariah, atau digital")
+	}
+
+	alts, err := h.alternatif.List(r.Context(), "", kategoriFilter, true)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -241,8 +258,10 @@ func (h *SAWHandler) runSimulationComputation(r *http.Request, req simulasiReque
 
 	// Optional filter_maks_setoran against cost criterion representing Setoran Minimum (C2 or kode containing 'C2' / 'setoran')
 	if req.FilterMaksSetoran != nil {
-		if req.FilterMaksSetoran.LessThanOrEqual(decimal.Zero) {
-			return nil, nil, errors.New("batas maksimal setoran harus lebih besar dari Rp 0")
+		minFilter := decimal.NewFromFloat(0.1)
+		maxFilter := decimal.NewFromInt(100_000)
+		if req.FilterMaksSetoran.LessThan(minFilter) || req.FilterMaksSetoran.GreaterThan(maxFilter) {
+			return nil, nil, errors.New("batas maksimal setoran harus antara 0,1 hingga 100.000 Juta Rupiah")
 		}
 		var setoranKritID int64
 		for _, k := range krits {
@@ -282,9 +301,11 @@ func (h *SAWHandler) runSimulationComputation(r *http.Request, req simulasiReque
 	copy(customKrits, krits)
 	simBobots := make([]model.SimulasiInvestorBobot, 0, len(customKrits))
 	for i := range customKrits {
-		if w, ok := bobotMap[customKrits[i].ID]; ok {
-			customKrits[i].Bobot = w
+		w, ok := bobotMap[customKrits[i].ID]
+		if !ok {
+			return nil, nil, errors.New("semua kriteria aktif wajib disertakan bobotnya dalam simulasi")
 		}
+		customKrits[i].Bobot = w
 		simBobots = append(simBobots, model.SimulasiInvestorBobot{
 			KriteriaID:  customKrits[i].ID,
 			BobotKustom: customKrits[i].Bobot,
@@ -341,8 +362,8 @@ func (h *SAWHandler) SaveSimulasi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.NamaSkenario = strings.TrimSpace(req.NamaSkenario)
-	if req.NamaSkenario == "" {
-		writeError(w, http.StatusBadRequest, "nama skenario simulasi wajib diisi")
+	if n := utf8.RuneCountInString(req.NamaSkenario); n < 3 || n > 150 {
+		writeError(w, http.StatusBadRequest, "nama skenario simulasi harus 3–150 karakter")
 		return
 	}
 
@@ -619,6 +640,14 @@ func (h *SAWHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	tabel := strings.TrimSpace(q.Get("nama_tabel"))
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	offset, _ := strconv.Atoi(q.Get("offset"))
+	if limit <= 0 {
+		limit = 50
+	} else if limit > 200 {
+		limit = 200
+	}
+	if offset < 0 {
+		offset = 0
+	}
 
 	logs, total, err := h.auditRepo.List(r.Context(), aksi, tabel, limit, offset)
 	if err != nil {

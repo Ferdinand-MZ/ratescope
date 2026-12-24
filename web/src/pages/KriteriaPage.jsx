@@ -302,8 +302,12 @@ export default function KriteriaPage() {
                   <input
                     className="form-control"
                     value={form.kode_kriteria}
-                    onChange={(e) => setForm({ ...form, kode_kriteria: e.target.value })}
+                    onChange={(e) => setForm({ ...form, kode_kriteria: e.target.value.toUpperCase() })}
                     required
+                    minLength={2}
+                    maxLength={20}
+                    pattern="[A-Za-z0-9_-]{2,20}"
+                    title="2–20 karakter (huruf, angka, '-' atau '_')"
                     placeholder="C4"
                   />
                 </div>
@@ -326,6 +330,8 @@ export default function KriteriaPage() {
                   value={form.nama_kriteria}
                   onChange={(e) => setForm({ ...form, nama_kriteria: e.target.value })}
                   required
+                  minLength={3}
+                  maxLength={150}
                 />
               </div>
               <div className="form-grid">
@@ -336,6 +342,8 @@ export default function KriteriaPage() {
                     value={form.satuan}
                     onChange={(e) => setForm({ ...form, satuan: e.target.value })}
                     required
+                    minLength={1}
+                    maxLength={50}
                     placeholder="% p.a. / Juta Rupiah / Bulan"
                   />
                 </div>
@@ -357,6 +365,7 @@ export default function KriteriaPage() {
                   <input
                     type="number"
                     min="1"
+                    max="100"
                     className="form-control tabular-nums"
                     value={form.urutan}
                     onChange={(e) => setForm({ ...form, urutan: e.target.value })}
@@ -370,6 +379,7 @@ export default function KriteriaPage() {
                   className="form-control"
                   value={form.deskripsi}
                   onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
+                  maxLength={500}
                 />
               </div>
               <label style={{ display: 'block', marginBottom: 16 }}>

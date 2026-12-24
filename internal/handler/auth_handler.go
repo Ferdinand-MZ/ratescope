@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/mail"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,6 +38,18 @@ type AuthHandler struct {
 	regLimiter   *service.KeyedRateLimiter
 	audit        *service.AuditService
 	cookieSecure bool
+}
+
+func isValidEmail(email string) bool {
+	if len(email) < 5 || len(email) > 255 {
+		return false
+	}
+	addr, err := mail.ParseAddress(email)
+	if err != nil || addr.Address != email {
+		return false
+	}
+	parts := strings.Split(email, "@")
+	return len(parts) == 2 && strings.Contains(parts[1], ".")
 }
 
 func NewAuthHandler(
@@ -79,8 +93,16 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	req.NamaLengkap = strings.TrimSpace(req.NamaLengkap)
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
-	if len(req.NamaLengkap) < 3 || !strings.Contains(req.Email, "@") {
-		writeError(w, http.StatusBadRequest, "nama lengkap dan email valid wajib diisi")
+	if n := utf8.RuneCountInString(req.NamaLengkap); n < 3 || n > 150 {
+		writeError(w, http.StatusBadRequest, "nama lengkap harus 3–150 karakter")
+		return
+	}
+	if !isValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "format email tidak valid atau melebihi 255 karakter")
+		return
+	}
+	if err := service.ValidatePasswordStrength(req.Password); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	hash, err := service.HashPassword(req.Password)
@@ -254,7 +276,7 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	nama := strings.TrimSpace(req.NamaLengkap)
-	if len(nama) < 3 || len(nama) > 150 {
+	if n := utf8.RuneCountInString(nama); n < 3 || n > 150 {
 		writeError(w, http.StatusBadRequest, "nama lengkap harus antara 3 hingga 150 karakter")
 		return
 	}
@@ -403,8 +425,16 @@ func (h *AuthHandler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	req.NamaLengkap = strings.TrimSpace(req.NamaLengkap)
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
-	if req.NamaLengkap == "" || !strings.Contains(req.Email, "@") {
-		writeError(w, http.StatusBadRequest, "nama lengkap dan email wajib valid")
+	if n := utf8.RuneCountInString(req.NamaLengkap); n < 3 || n > 150 {
+		writeError(w, http.StatusBadRequest, "nama lengkap harus 3–150 karakter")
+		return
+	}
+	if !isValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "format email tidak valid atau melebihi 255 karakter")
+		return
+	}
+	if err := service.ValidatePasswordStrength(req.Password); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	hash, err := service.HashPassword(req.Password)
@@ -489,8 +519,8 @@ func (h *AuthHandler) AdminUpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	existing.NamaLengkap = strings.TrimSpace(req.NamaLengkap)
-	if existing.NamaLengkap == "" {
-		writeError(w, http.StatusBadRequest, "nama lengkap tidak boleh kosong")
+	if n := utf8.RuneCountInString(existing.NamaLengkap); n < 3 || n > 150 {
+		writeError(w, http.StatusBadRequest, "nama lengkap harus 3–150 karakter")
 		return
 	}
 	existing.Role = req.Role

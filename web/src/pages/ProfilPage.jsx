@@ -211,6 +211,7 @@ export default function ProfilPage() {
                 value={passwordLama}
                 onChange={(e) => setPasswordLama(e.target.value)}
                 required
+                maxLength={128}
                 placeholder="Masukkan kata sandi saat ini"
               />
             </div>
@@ -223,6 +224,7 @@ export default function ProfilPage() {
                 onChange={(e) => setPasswordBaru(e.target.value)}
                 required
                 minLength={8}
+                maxLength={128}
                 placeholder="Minimal 8 karakter (huruf dan angka)"
               />
             </div>
@@ -235,6 +237,7 @@ export default function ProfilPage() {
                 onChange={(e) => setKonfirmasiPassword(e.target.value)}
                 required
                 minLength={8}
+                maxLength={128}
                 placeholder="Ulangi kata sandi baru"
               />
             </div>

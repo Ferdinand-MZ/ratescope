@@ -205,8 +205,8 @@ export default function SimulasiPage() {
     }
     if (filterMaksSetoran !== '') {
       const maxSet = Number(filterMaksSetoran);
-      if (!Number.isFinite(maxSet) || maxSet <= 0) {
-        setError('Batas maksimal setoran harus lebih besar dari Rp 0 Juta.');
+      if (!Number.isFinite(maxSet) || maxSet < 0.1 || maxSet > 100_000) {
+        setError('Batas maksimal setoran harus antara 0,1 hingga 100.000 Juta Rupiah.');
         return false;
       }
     }
@@ -237,8 +237,9 @@ export default function SimulasiPage() {
     if (saving) return;
     setError('');
     setSuccess('');
-    if (!namaSkenario.trim()) {
-      setError('Beri nama skenario dulu supaya mudah dikenali nanti.');
+    const trimmedNama = namaSkenario.trim();
+    if (trimmedNama.length < 3 || trimmedNama.length > 150) {
+      setError('Nama skenario harus terdiri dari 3–150 karakter.');
       return;
     }
     if (!validateBeforeRun()) return;
@@ -435,9 +436,10 @@ export default function SimulasiPage() {
               <input
                 type="number"
                 step="any"
-                min="0"
+                min="0.1"
+                max="100000"
                 className="form-control tabular-nums"
-                placeholder="Kosong = tanpa batas"
+                placeholder="0.1 – 100000 (kosong = semua)"
                 value={filterMaksSetoran}
                 onChange={(e) => setFilterMaksSetoran(e.target.value)}
               />
@@ -450,6 +452,8 @@ export default function SimulasiPage() {
               className="form-control"
               value={namaSkenario}
               onChange={(e) => setNamaSkenario(e.target.value)}
+              minLength={3}
+              maxLength={150}
               placeholder="Misal: Fokus Bunga Tinggi Q4"
             />
           </div>
