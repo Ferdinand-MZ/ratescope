@@ -1,0 +1,126 @@
+erDiagram
+    users ||--o{ nilai_alternatif : "updated_by"
+    users ||--o{ evaluasi_saw : "dibuat_oleh"
+    users ||--o{ simulasi_investor : "user_id"
+    users ||--o{ audit_logs : "user_id"
+    alternatif_bank ||--o{ nilai_alternatif : "alternatif_id"
+    alternatif_bank ||--o{ evaluasi_saw_detail : "alternatif_id"
+    alternatif_bank ||--o{ simulasi_investor : "rekomendasi_terbaik_id"
+    kriteria ||--o{ nilai_alternatif : "kriteria_id"
+    kriteria ||--o{ simulasi_investor_bobot : "kriteria_id"
+    evaluasi_saw ||--o{ evaluasi_saw_detail : "evaluasi_id"
+    simulasi_investor ||--o{ simulasi_investor_bobot : "simulasi_id"
+
+    users {
+        bigint id PK
+        varchar_150 nama_lengkap
+        varchar_255 email UK
+        text password_hash
+        varchar_20 role
+        boolean is_active
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    alternatif_bank {
+        bigint id PK
+        varchar_20 kode_alternatif
+        varchar_150 nama_bank
+        varchar_150 nama_produk
+        varchar_20 kategori_bank
+        boolean dijamin_lps
+        text keterangan
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    kriteria {
+        bigint id PK
+        varchar_20 kode_kriteria
+        varchar_150 nama_kriteria
+        varchar_10 sifat
+        numeric_5_4 bobot
+        varchar_50 satuan
+        text deskripsi
+        integer urutan
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    nilai_alternatif {
+        bigint id PK
+        bigint alternatif_id FK
+        bigint kriteria_id FK
+        numeric_15_4 nilai
+        varchar_255 sumber_data
+        date tanggal_berlaku
+        bigint updated_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    evaluasi_saw {
+        bigint id PK
+        varchar_50 kode_evaluasi UK
+        varchar_200 judul_evaluasi
+        varchar_100 periode_evaluasi
+        bigint dibuat_oleh FK
+        jsonb bobot_snapshot_json
+        jsonb nilai_ekstrem_json
+        boolean is_latest
+        text catatan
+        timestamptz created_at
+    }
+
+    evaluasi_saw_detail {
+        bigint id PK
+        bigint evaluasi_id FK
+        bigint alternatif_id FK
+        varchar_20 kode_alternatif_snapshot
+        varchar_150 nama_bank_snapshot
+        varchar_20 kategori_bank_snapshot
+        numeric_8_4 nilai_preferensi
+        integer peringkat
+        varchar_50 kategori_rekomendasi
+        jsonb rincian_matriks_json
+        timestamptz created_at
+    }
+
+    simulasi_investor {
+        bigint id PK
+        bigint user_id FK
+        varchar_150 nama_skenario
+        varchar_20 filter_kategori_bank
+        numeric_15_4 filter_maks_setoran
+        bigint rekomendasi_terbaik_id FK
+        numeric_8_4 skor_terbaik
+        jsonb hasil_ringkasan_json
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    simulasi_investor_bobot {
+        bigint id PK
+        bigint simulasi_id FK
+        bigint kriteria_id FK
+        numeric_5_4 bobot_kustom
+        timestamptz created_at
+    }
+
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        varchar_50 aksi
+        varchar_100 nama_tabel
+        bigint record_id
+        jsonb data_lama_json
+        jsonb data_baru_json
+        varchar_64 ip_address
+        text user_agent
+        timestamptz created_at
+    }
